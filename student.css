@@ -285,7 +285,7 @@ html { color-scheme: dark; }
 /* صف 3 حقول: البلد + المحافظة + القطر */
 .entry-row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 10px; }
 .entry-row3 .entry-field { margin-bottom: 0; font-size: 13px; padding: 0 8px; }
-@media (max-width: 480px) { .entry-row3 { grid-template-columns: 1fr; gap: 6px; } }
+/* [EN2] تبقى الثلاث خلايا في صف واحد على الموبايل */
 
 /* قائمة منسدلة للصف الدراسي */
 select.entry-field {
@@ -300,3 +300,44 @@ select.entry-field option { background: #1a2332; color: #fff; padding: 8px; }
 
 /* إخفاء الأزرار القديمة */
 #quickBtn, #reqCodeBtn { display: none !important; }
+
+/* ═══ [EN4] شاشة الدخول للموبايل: خطوط وارتفاعات أصغر، والخلايا الثلاث في صف واحد ═══ */
+.entry-card { padding: 18px 16px; max-width: 360px; }
+.entry-logo { font-size: 19px; }
+.entry-sub { font-size: 9px; margin: 2px 0 12px; }
+.entry-ttl { font-size: 13px; margin-bottom: 8px; }
+.entry-field, .wa-field input { height: 36px; font-size: 12.5px; padding: 0 8px; border-radius: 9px; }
+.entry-field, .wa-field { margin-bottom: 8px; }
+.wa-field span { font-size: 12px; padding: 0 9px; border-radius: 9px; }
+.entry-row3 { grid-template-columns: 1fr 1fr 1fr; gap: 5px; margin-bottom: 8px; }
+.entry-row3 .entry-field { margin-bottom: 0; font-size: 11.5px; padding: 0 4px; min-width: 0; text-overflow: ellipsis; }
+.entry-row3 select.entry-field { padding: 0 14px 0 2px; background-position: left 4px center; background-size: 9px; text-align-last: center; }
+.entry-btn-single { height: 42px; font-size: 14px; border-radius: 10px; }
+.entry-code { font-size: 13px !important; }
+.entry-foot { font-size: 9px; margin-top: 10px; }
+.wait-msg { font-size: 12.5px; }
+
+
+/* ═══ [SB1] الشريط الجانبي للطالب: كل الأزرار دوائر صغيرة بنفس شكل الواتس (أيقونة فقط بلا كلام)، والواتس آخر الشريط ═══ */
+html body .bot { width: 40px !important; padding: 6px 0 !important; gap: 6px !important; }
+html body .main-area { padding-right: 40px !important; }
+html body .bot .bb { width: 30px !important; min-width: 30px !important; height: 30px !important; padding: 0 !important; border-radius: 50% !important; gap: 0 !important; justify-content: center !important; }
+html body .bot .bb .bl { display: none !important; }
+html body .bot .bb svg { width: 16px !important; height: 16px !important; }
+html body .bot .bb-sep { width: 20px !important; margin: 0 !important; }
+html body .bot #micBtn .mic-dots { height: 3px; margin: 0; } html body .bot #micBtn .mic-dots i { width: 3px; height: 3px; }
+html body .bot .wa-btn { background: #25d366 !important; border-color: #25d366 !important; color: #fff !important; font-size: 15px !important; text-decoration: none; margin-top: auto; }
+html body .bot .cb-badge, html body .bot .bb i.cb-badge { font-size: 9px; }
+/* سهم إظهار/إخفاء الشريط (مكان الواتس القديم) */
+.bar-tg { width: 20px; height: 20px; border-radius: 50%; border: 1px solid #475569; background: #1e293b; color: #cbd5e1; font-size: 9px; line-height: 1; padding: 0; cursor: pointer; flex: 0 0 auto; transition: transform .2s; }
+body.bar-off .bar-tg { transform: rotate(180deg); }
+body.bar-off .bot { display: none !important; }
+html body.bar-off .main-area { padding-right: 0 !important; }
+/* [SB2] «مباشر» قبل أيقونة الخروج (على يمينها) */
+html body .top-bar > .live { position: absolute !important; left: 42px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: var(--ok); font-weight: 700; z-index: 70; }
+html body .top-bar > .live .dot-live { width: 6px; height: 6px; }
+html body #toastBox, html body #tmBanner, html body .follow-btn, html body .top-bar .xs-btn { left: 92px !important; }
+/* [SB3] صف البلد تحت الاسم */
+.entry-row3 { margin-top: 0; }
+html body .bot #fitBtn, html body .bot #snapBtn, html body .bot #spkBtn, html body .bot #camBtn, html body .bot #micBtn { width: 30px !important; min-width: 30px !important; height: 30px !important; padding: 0 !important; border-radius: 50% !important; }
+html body .bot .bb-txt { display: none !important; }   /* عدّاد الشرائح لا يلزم هنا */

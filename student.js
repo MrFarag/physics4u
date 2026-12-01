@@ -126,7 +126,7 @@
           '@media(max-width:600px){body #toastBox,body #tmBanner,body .top-bar .xs-btn{max-width:calc(100vw - 48px - 150px)!important}}' +
           '#snapBtn{background:linear-gradient(135deg,#065f46,#10b981)!important;color:#ecfdf5!important;border-color:#34d399!important}' +
           /* [RL4] السبب الحقيقي لاختفاء القلم: student.css سطر 219 يخفي #penBtn و#saveBtn و#saveMenu بـ !important */
-          'body .bot #penBtn:not(.rail-off),body .bot #saveBtn:not(.rail-off){display:inline-flex!important}body #saveMenu[style*="flex"]{display:flex!important}' +
+          'body .bot #penBtn,body .bot #saveBtn:not(.rail-off){display:inline-flex!important}body .bot #penBtn.dis{opacity:.38!important;filter:grayscale(.7)}body #saveMenu[style*="flex"]{display:flex!important}' +
           'body .bot #penBtn.pen-on{box-shadow:0 0 0 2px #f59e0b inset}';
         document.head.appendChild(st);
     })();
@@ -156,19 +156,69 @@
     /* استرجاع البيانات المحفوظة محليًا وتعبئة الحقول تلقائيًا */
     function fillFormFromStorage() {
         $('studentName').value = store.get('mc_name') || '';
-        $('studentPhone').value = store.get('mc_phone') || '';
+        $('studentPhone').value = '';   /* [EN5] يُملأ بعد تحديد القطر (لنزع مفتاح الدولة المحفوظ) */
         const grade = store.get('mc_grade') || '';
         if (grade && $('studentGrade')) $('studentGrade').value = grade;
         $('studentCountry').value = store.get('mc_country') || '';
-        $('studentGov').value = store.get('mc_gov') || '';
-        $('studentDistr').value = store.get('mc_distr') || '';
+        geoInit(store.get('mc_distr') || 'مصر', store.get('mc_gov') || '');
+        cityUpdate();
+        let ph = store.get('mc_phone') || ''; const dk = DIAL[$('studentDistr').value] || '20';
+        if (dk !== '20' && ph.replace(/\D/g, '').indexOf(dk) === 0) ph = ph.replace(/\D/g, '').slice(dk.length);
+        $('studentPhone').value = ph; dialUpdate();
     }
+    /* [EN5] مفتاح الدولة يتغير تلقائيًا مع القطر، ويُحفظ الرقم دوليًا (مفتاح + رقم بلا صفر) لغير مصر؛ ومصر تبقى كما هي (يضيف المدرس 20) */
+    const DIAL = { 'مصر':'20','السعودية':'966','الإمارات':'971','الكويت':'965','قطر':'974','البحرين':'973','عُمان':'968','الأردن':'962','فلسطين':'970','لبنان':'961','العراق':'964','ليبيا':'218','السودان':'249','اليمن':'967','سوريا':'963','تونس':'216','الجزائر':'213','المغرب':'212' };
+    function dialUpdate() { const d = DIAL[$('studentDistr').value] || '20'; const el = $('dialKey'); if (el) el.textContent = '+' + d; }
+    function fullPhone() { const raw = $('studentPhone').value.trim(), d = DIAL[$('studentDistr').value] || '20'; if (d === '20' || !raw) return raw; const n = raw.replace(/\D/g, ''); return n.indexOf(d) === 0 && n.length > 11 ? n : d + n.replace(/^0+/, ''); }
+    /* [EN3] «القطر» = قائمة دول عربية، و«المحافظة» تُملأ تلقائيًا حسب القطر المختار (القيم المحفوظة سابقًا بالكتابة تبقى كما هي) */
+    const GEO = {
+        'مصر': ['القاهرة','الجيزة','الإسكندرية','القليوبية','الشرقية','الدقهلية','الغربية','المنوفية','كفر الشيخ','البحيرة','دمياط','بورسعيد','الإسماعيلية','السويس','شمال سيناء','جنوب سيناء','الفيوم','بني سويف','المنيا','أسيوط','سوهاج','قنا','الأقصر','أسوان','البحر الأحمر','الوادي الجديد','مطروح'],
+        'السعودية': ['الرياض','مكة المكرمة','المدينة المنورة','القصيم','المنطقة الشرقية','عسير','تبوك','حائل','الحدود الشمالية','جازان','نجران','الباحة','الجوف'],
+        'الإمارات': ['أبوظبي','دبي','الشارقة','عجمان','أم القيوين','رأس الخيمة','الفجيرة'],
+        'الكويت': ['العاصمة','حولي','الفروانية','الأحمدي','الجهراء','مبارك الكبير'],
+        'قطر': ['الدوحة','الريان','الوكرة','الخور','الشمال','أم صلال','الظعاين','الشحانية'],
+        'البحرين': ['العاصمة','المحرق','الجنوبية','الشمالية'],
+        'عُمان': ['مسقط','ظفار','مسندم','البريمي','الداخلية','شمال الباطنة','جنوب الباطنة','جنوب الشرقية','شمال الشرقية','الظاهرة','الوسطى'],
+        'الأردن': ['عمّان','إربد','الزرقاء','البلقاء','مادبا','الكرك','الطفيلة','معان','العقبة','جرش','عجلون','المفرق'],
+        'فلسطين': ['القدس','رام الله والبيرة','نابلس','الخليل','بيت لحم','جنين','طولكرم','قلقيلية','سلفيت','طوباس','أريحا','غزة','شمال غزة','دير البلح','خان يونس','رفح'],
+        'لبنان': ['بيروت','جبل لبنان','الشمال','الجنوب','البقاع','النبطية','عكار','بعلبك الهرمل'],
+        'العراق': ['بغداد','البصرة','نينوى','أربيل','النجف','كربلاء','السليمانية','دهوك','كركوك','الأنبار','ديالى','صلاح الدين','واسط','ميسان','ذي قار','المثنى','القادسية','بابل'],
+        'ليبيا': ['طرابلس','بنغازي','مصراتة','الزاوية','سبها','البيضاء','طبرق','سرت','الخمس','زليتن'],
+        'السودان': ['الخرطوم','الجزيرة','البحر الأحمر','كسلا','القضارف','النيل الأبيض','النيل الأزرق','نهر النيل','الشمالية','شمال كردفان','جنوب كردفان','شمال دارفور','جنوب دارفور'],
+        'اليمن': ['صنعاء','عدن','تعز','حضرموت','الحديدة','إب','ذمار','مأرب','لحج','أبين'],
+        'سوريا': ['دمشق','ريف دمشق','حلب','حمص','حماة','اللاذقية','طرطوس','إدلب','درعا','السويداء','دير الزور','الحسكة','الرقة','القنيطرة'],
+        'تونس': ['تونس','أريانة','بن عروس','منوبة','نابل','سوسة','صفاقس','القيروان','بنزرت','قابس'],
+        'الجزائر': ['الجزائر','وهران','قسنطينة','عنابة','سطيف','باتنة','البليدة','تلمسان','بجاية','غرداية'],
+        'المغرب': ['الدار البيضاء-سطات','الرباط-سلا-القنيطرة','فاس-مكناس','مراكش-آسفي','طنجة-تطوان-الحسيمة','سوس-ماسة','الشرق','بني ملال-خنيفرة','درعة-تافيلالت'],
+        'دولة أخرى': []
+    };
+    function geoOpts(sel, list, first, cur) {
+        const arr = list.slice(); if (cur && arr.indexOf(cur) < 0) arr.push(cur);   /* حتى لا تضيع قيمة محفوظة سابقًا */
+        sel.innerHTML = ''; const o0 = document.createElement('option'); o0.value = ''; o0.textContent = first; sel.appendChild(o0);
+        arr.forEach(x => { const o = document.createElement('option'); o.value = x; o.textContent = x; sel.appendChild(o); });
+        sel.value = cur || '';
+    }
+    function geoGov(cur) {
+        const c = $('studentDistr').value, list = GEO[c] || [];
+        geoOpts($('studentGov'), c === 'دولة أخرى' ? ['غير محدد'] : list, c ? 'المحافظة' : 'المحافظة', cur);
+    }
+    /* [EN7] مدن كل محافظة (اقتراحات في خلية البلد — ويمكن للطالب كتابة غيرها) */
+    const CITIES = {"مصر": {"القاهرة": "مدينة نصر،مصر الجديدة،المعادي،حلوان،شبرا،عين شمس،المطرية،الزيتون،التجمع الخامس،الشروق،بدر،الرحاب،مدينتي،المقطم،السيدة زينب،وسط البلد،15 مايو،المرج،النزهة،دار السلام،البساتين،الأميرية،الزمالك،العبور", "الجيزة": "الدقي،المهندسين،العجوزة،إمبابة،بولاق الدكرور،الهرم،فيصل،6 أكتوبر،الشيخ زايد،العياط،الصف،أطفيح،البدرشين،الحوامدية،أبو النمرس،كرداسة،أوسيم،منشأة القناطر،الواحات البحرية", "الإسكندرية": "المنتزه،شرق،وسط،غرب،الجمرك،العجمي،العامرية،برج العرب،سيدي جابر،سموحة،العطارين،كرموز،الدخيلة،سيدي بشر", "القليوبية": "بنها،شبرا الخيمة،القناطر الخيرية،الخانكة،قليوب،كفر شكر،طوخ،شبين القناطر،الخصوص،العبور", "الشرقية": "الزقازيق،العاشر من رمضان،بلبيس،أبو حماد،منيا القمح،فاقوس،ههيا،أبو كبير،الحسينية،ديرب نجم،كفر صقر،مشتول السوق،الإبراهيمية،القرين،صان الحجر،القنايات", "الدقهلية": "المنصورة،ميت غمر،طلخا،أجا،السنبلاوين،منية النصر،بلقاس،المطرية،شربين،دكرنس،الجمالية،ميت سلسيل،نبروه،بني عبيد،تمي الأمديد،المنزلة،جمصة", "الغربية": "طنطا،المحلة الكبرى،كفر الزيات،زفتى،السنطة،بسيون،قطور،سمنود", "المنوفية": "شبين الكوم،مدينة السادات،منوف،أشمون،الباجور،قويسنا،بركة السبع،تلا،الشهداء،سرس الليان", "كفر الشيخ": "كفر الشيخ،دسوق،فوه،بيلا،الحامول،سيدي سالم،قلين،بلطيم،مطوبس،الرياض،البرلس", "البحيرة": "دمنهور،كفر الدوار،رشيد،إدكو،أبو حمص،الدلنجات،المحمودية،إيتاي البارود،شبراخيت،كوم حمادة،حوش عيسى،أبو المطامير،النوبارية،وادي النطرون،بدر", "دمياط": "دمياط،رأس البر،فارسكور،كفر سعد،الزرقا،كفر البطيخ،دمياط الجديدة،عزبة البرج", "بورسعيد": "بورسعيد،بورفؤاد،الزهور،الضواحي،العرب،المناخ،الشرق", "الإسماعيلية": "الإسماعيلية،القنطرة شرق،القنطرة غرب،فايد،التل الكبير،القصاصين،أبو صوير", "السويس": "السويس،الأربعين،عتاقة،الجناين،فيصل", "شمال سيناء": "العريش،الشيخ زويد،رفح،بئر العبد،الحسنة،نخل", "جنوب سيناء": "شرم الشيخ،دهب،نويبع،طابا،سانت كاترين،الطور،رأس سدر،أبو رديس،أبو زنيمة", "الفيوم": "الفيوم،سنورس،إطسا،طامية،يوسف الصديق،إبشواي", "بني سويف": "بني سويف،الواسطي،ناصر،إهناسيا،ببا،الفشن،سمسطا،بني سويف الجديدة", "المنيا": "المنيا،ملوي،مغاغة،بني مزار،سمالوط،أبو قرقاص،العدوة،مطاي،دير مواس،المنيا الجديدة", "أسيوط": "أسيوط،ديروط،القوصية،منفلوط،أبنوب،الفتح،أبو تيج،صدفا،الغنايم،البداري،ساحل سليم،أسيوط الجديدة", "سوهاج": "سوهاج،أخميم،جرجا،طهطا،المراغة،طما،البلينا،دار السلام،جهينة،المنشأة،ساقلتة،العسيرات", "قنا": "قنا،نجع حمادي،دشنا،قوص،فرشوط،أبو تشت،نقادة،الوقف،قفط", "الأقصر": "الأقصر،إسنا،أرمنت،الطود،البياضية،القرنة", "أسوان": "أسوان،إدفو،كوم أمبو،دراو،نصر النوبة،أبو سمبل،كلابشة", "البحر الأحمر": "الغردقة،سفاجا،القصير،مرسى علم،رأس غارب،الشلاتين،حلايب", "الوادي الجديد": "الخارجة،الداخلة،الفرافرة،باريس،بلاط", "مطروح": "مرسى مطروح،الحمام،العلمين،الضبعة،سيوة،سيدي براني،السلوم،النجيلة"}, "السعودية": {"الرياض": "الرياض،الخرج،الدرعية،المجمعة،الزلفي،وادي الدواسر،الدوادمي،عفيف،شقراء،الأفلاج", "مكة المكرمة": "مكة المكرمة،جدة،الطائف،رابغ،القنفذة،الليث،خليص،الجموم", "المدينة المنورة": "المدينة المنورة،ينبع،العلا،بدر،خيبر،المهد،الحناكية", "القصيم": "بريدة،عنيزة،الرس،المذنب،البكيرية،البدائع", "المنطقة الشرقية": "الدمام،الخبر،الظهران،الأحساء،الهفوف،الجبيل،القطيف،حفر الباطن،رأس تنورة،النعيرية", "عسير": "أبها،خميس مشيط،بيشة،النماص،محايل عسير،سراة عبيدة،أحد رفيدة", "تبوك": "تبوك،الوجه،ضباء،تيماء،حقل،أملج", "حائل": "حائل،بقعاء،الغزالة،الشنان", "الحدود الشمالية": "عرعر،رفحاء،طريف،العويقيلة", "جازان": "جازان،صبيا،أبو عريش،صامطة،فرسان،بيش", "نجران": "نجران،شرورة،حبونا،بدر الجنوب", "الباحة": "الباحة،بلجرشي،المخواة،العقيق", "الجوف": "سكاكا،دومة الجندل،القريات،طبرجل"}, "الإمارات": {"أبوظبي": "أبوظبي،العين،الظفرة،المرفأ،الرويس،مدينة زايد،ليوا", "دبي": "دبي،ديرة،بر دبي،جبل علي،القوز،الخوانيج،حتا", "الشارقة": "الشارقة،خورفكان،كلباء،دبا الحصن،الذيد،مليحة", "عجمان": "عجمان،مصفوت،مناما", "أم القيوين": "أم القيوين،فلج المعلا", "رأس الخيمة": "رأس الخيمة،الرمس،دفتا،شعم", "الفجيرة": "الفجيرة،دبا الفجيرة،مسافي،البثنة"}, "الكويت": {"العاصمة": "مدينة الكويت،الشويخ،القبلة،الشرق،كيفان،الخالدية،الروضة،النزهة", "حولي": "حولي،السالمية،الجابرية،سلوى،الرميثية،بيان", "الفروانية": "الفروانية،خيطان،جليب الشيوخ،العارضية،الأندلس", "الأحمدي": "الأحمدي،الفحيحيل،المنقف،الفنطاس،أبو حليفة،الصباحية", "الجهراء": "الجهراء،القصر،العيون،تيماء،النعيم", "مبارك الكبير": "مبارك الكبير،صباح السالم،العدان،القرين،القصور"}, "قطر": {"الدوحة": "الدوحة،الدفنة،الوعب،اللقطة،الغرافة،مشيرب", "الريان": "الريان،الغرافة،الوعب،معيذر", "الوكرة": "الوكرة،الوكير،مسيعيد", "الخور": "الخور،الذخيرة", "الشمال": "مدينة الشمال،الرويس،أبو دلوف", "أم صلال": "أم صلال محمد،أم صلال علي", "الظعاين": "الظعاين،الشحانية", "الشحانية": "الشحانية،دخان"}, "البحرين": {"العاصمة": "المنامة،السيف،الجفير،الحورة،القضيبية", "المحرق": "المحرق،الحد،عراد،البسيتين،سماهيج", "الجنوبية": "الرفاع،مدينة عيسى،الزلاق،عسكر،سترة", "الشمالية": "مدينة حمد،البديع،جدحفص،سار،الدراز"}, "الأردن": {"عمّان": "عمّان،ماركا،صويلح،الجبيهة،سحاب،ناعور،اليادودة", "إربد": "إربد،الرمثا،الحصن،بيت راس،المزار الشمالي", "الزرقاء": "الزرقاء،الرصيفة،الهاشمية،الأزرق", "البلقاء": "السلط،عين الباشا،الشونة الجنوبية،الفحيص", "مادبا": "مادبا،ذيبان", "الكرك": "الكرك،المزار،مؤتة،الأغوار الجنوبية", "الطفيلة": "الطفيلة،بصيرا", "معان": "معان،الشوبك،البتراء", "العقبة": "العقبة", "جرش": "جرش،سوف", "عجلون": "عجلون،كفرنجة", "المفرق": "المفرق،الرويشد"}, "عُمان": {"مسقط": "مسقط،مطرح،بوشر،السيب،العامرات،قريات", "ظفار": "صلالة،طاقة،مرباط،سدح،ثمريت", "مسندم": "خصب،بخاء", "البريمي": "البريمي،محضة،السنينة", "الداخلية": "نزوى،بهلا،سمائل،أدم،إزكي", "شمال الباطنة": "صحار،شناص،لوى،صحم،الخابورة", "جنوب الباطنة": "الرستاق،بركاء،المصنعة،العوابي", "جنوب الشرقية": "صور،جعلان بني بو علي،الكامل والوافي", "شمال الشرقية": "إبراء،بدية،المضيبي،القابل", "الظاهرة": "عبري،ينقل،ضنك", "الوسطى": "هيما،أدم،محوت"}};
+    function cityUpdate() {
+        const dl = $('cityList'); if (!dl) return;
+        const c = $('studentDistr').value, g = $('studentGov').value; const raw = (CITIES[c] && CITIES[c][g]) || '';
+        dl.innerHTML = ''; raw.split('،').filter(Boolean).forEach(x => { const o = document.createElement('option'); o.value = x; dl.appendChild(o); });
+        $('studentCountry').placeholder = raw ? 'البلد ▾' : 'البلد';
+    }
+    function geoInit(country, gov) { geoOpts($('studentDistr'), Object.keys(GEO), 'القطر', country); geoGov(gov); }
+    $('studentDistr').addEventListener('change', () => { geoGov(''); dialUpdate(); $('studentCountry').value = ''; cityUpdate(); });
+    $('studentGov').addEventListener('change', () => { $('studentCountry').value = ''; cityUpdate(); });   /* [EN7] تغيير المحافظة يفرّغ البلد ويعرض مدن المحافظة الجديدة */
     fillFormFromStorage();
 
     /* حفظ كل البيانات محليًا + في Firebase عند كل تغيير (حتى لا تضيع) */
     function saveStudentProfile(silent) {
         const name = $('studentName').value.trim();
-        const phone = $('studentPhone').value.trim();
+        const phone = fullPhone();
         const grade = $('studentGrade') ? $('studentGrade').value : '';
         const country = $('studentCountry').value.trim();
         const gov = $('studentGov').value.trim();
@@ -289,7 +339,7 @@
        - نكتب الطلب في codeRequests/<uid> */
     async function requestCode() {
         const name = $('studentName').value.trim();
-        const phone = $('studentPhone').value.trim();
+        const phone = fullPhone();
         const grade = $('studentGrade') ? $('studentGrade').value : '';
         const country = $('studentCountry').value.trim();
         const gov = $('studentGov').value.trim();
@@ -386,7 +436,7 @@
 
     async function submitEntry(quick) {
         const name = $('studentName').value.trim();
-        const phone = $('studentPhone').value.trim();
+        const phone = fullPhone();
         const grade = $('studentGrade') ? $('studentGrade').value : '';
         const country = $('studentCountry').value.trim();
         const gov = $('studentGov').value.trim();
@@ -718,12 +768,13 @@
     }
     /* [SB1] سبورة الطالب: لوح مستقل في الثلث السفلي، خلفية داكنة، قلم فاتح، ممحاة، زر إغلاق. خطوطها تُرسَل للمعلم (studentInk/<id>) */
     let penOn = false, penCv = null, penDown = false, sbBox = null, sbStrokes = [], sbEraser = false, sbCur = null;
-    const SB_COL = '#fde047', SB_W = 0.006;
+    let SB_COL = '#fde047'; const SB_W = 0.006, SB_COLS = ['#fde047', '#6ee7b7', '#f9a8d4'];   /* [SB5] 3 ألوان فاتحة */
+    const penCur = (col, er) => { const svg = er ? "<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 24 24'><path d='M3 17l9-9 6 6-6 6H6z' fill='#f9a8d4' stroke='#111' stroke-width='1.3'/></svg>" : "<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 24 24'><path d='M3 21l1.5-5L16 4.5 19.5 8 8 19.5z' fill='" + col + "' stroke='#111' stroke-width='1.2'/><path d='M3 21l1.5-5 3.5 3.5z' fill='#111'/></svg>"; return 'url("data:image/svg+xml;utf8,' + encodeURIComponent(svg) + '") ' + (er ? '4 20' : '3 21') + ', crosshair'; };
     function sbDraw() {
         if (!penCv) return; const c = penCv.getContext('2d'); c.clearRect(0, 0, penCv.width, penCv.height); c.lineCap = c.lineJoin = 'round';
         sbStrokes.concat(sbCur ? [sbCur] : []).forEach(st => { if (!st.pts.length) return; c.strokeStyle = st.c; c.lineWidth = Math.max(2, SB_W * penCv.width); c.beginPath();
-            st.pts.forEach((q, k) => k ? c.lineTo(q[0] * penCv.width, q[1] * penCv.height) : c.moveTo(q[0] * penCv.width, q[1] * penCv.height));
-            if (st.pts.length === 1) c.lineTo(st.pts[0][0] * penCv.width + 0.1, st.pts[0][1] * penCv.height); c.stroke(); });
+            st.pts.forEach((q, k) => k ? c.lineTo(q[0] * penCv.width, q[1] * penCv.width) : c.moveTo(q[0] * penCv.width, q[1] * penCv.width));
+            if (st.pts.length === 1) c.lineTo(st.pts[0][0] * penCv.width + 0.1, st.pts[0][1] * penCv.width); c.stroke(); });
     }
     function sbSize() { if (!penCv || !sbBox || sbBox.style.display === 'none') return; const r = penCv.getBoundingClientRect(); const w = Math.round(r.width), h = Math.round(r.height); if (w > 10 && h > 10 && (penCv.width !== w || penCv.height !== h)) { penCv.width = w; penCv.height = h; } sbDraw(); }
     /* [SB2] السبورة قابلة للتحريك داخل الحيّز: من الشريط الأيمن (الأدوات) حتى حافة الشاشة اليسرى (السكرول) ومن أسفل الشريط العلوي للأسفل */
@@ -741,25 +792,26 @@
         try { let pts = st.pts; if (pts.length > 600) { const k = pts.length / 600; pts = Array.from({ length: 600 }, (_, n) => st.pts[Math.floor(n * k)]); pts.push(st.pts[st.pts.length - 1]); }
             st.r.set({ p: pts.map(q => q[0].toFixed(4) + ',' + q[1].toFixed(4)).join(';'), c: st.c, w: SB_W, a: +(penCv.width / Math.max(1, penCv.height)).toFixed(3), ts: now }); } catch (er) { }
     }
+    const penSvg = col => '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M3 21l1.5-5L16 4.5 19.5 8 8 19.5z" fill="' + col + '" stroke="#0f172a" stroke-width="1.2"/><path d="M3 21l1.5-5 3.5 3.5z" fill="#0f172a"/></svg>';
     function sbBuild() {
         if (sbBox) return;
         const st = document.createElement('style'); st.textContent =
             '#sBoard{position:fixed;left:0;top:60vh;width:300px;height:33.3vh;z-index:55;background-color:#12170b;background-image:linear-gradient(rgba(190,210,120,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(190,210,120,.07) 1px,transparent 1px);background-size:20px 20px;border:3px solid #f59e0b;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.6);display:none;flex-direction:column;direction:rtl;box-sizing:border-box}' +
             '#sBoard .sbh{cursor:move;touch-action:none;user-select:none;height:32px;flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:0 6px;background:linear-gradient(#64748b,#475569);color:#f1f5f9;font:700 12px Cairo,sans-serif;border-radius:6px 6px 0 0}' +
             '#sBoard .sbh button{height:24px;min-width:30px;padding:0 6px;white-space:nowrap;line-height:1;display:inline-flex;align-items:center;justify-content:center;gap:3px;flex:0 0 auto;border-radius:6px;border:1px solid #94a3b8;background:#334155;color:#f1f5f9;font:700 12px Cairo,sans-serif;cursor:pointer}' +
-            '#sBoard .sbh button.on{background:#f59e0b;color:#1a1405;border-color:#fde047}#sBoard .sbh .sx{background:#7f1d1d;border-color:#fca5a5;margin-right:auto}' +
+            '#sBoard .sbh button.pc{min-width:26px;padding:0 4px}#sBoard .sbh button.on{background:#f59e0b;color:#1a1405;border-color:#fde047}#sBoard .sbh .sx{background:#7f1d1d;border-color:#fca5a5;margin-right:auto}' +
             '#sBoard .sbc{flex:1;min-height:0;position:relative;overflow:hidden;border-radius:0 0 6px 6px}#penCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}' +
             '#sBoard .rz{position:absolute;z-index:5;touch-action:none}#sBoard .rz.n,#sBoard .rz.s{left:12px;right:12px;height:12px;cursor:ns-resize}#sBoard .rz.n{top:-6px}#sBoard .rz.s{bottom:-6px}' +
             '#sBoard .rz.e,#sBoard .rz.w{top:12px;bottom:12px;width:12px;cursor:ew-resize}#sBoard .rz.e{right:-6px}#sBoard .rz.w{left:-6px}' +
             '#sBoard .rz.ne,#sBoard .rz.nw,#sBoard .rz.se,#sBoard .rz.sw{width:20px;height:20px}#sBoard .rz.ne{top:-6px;right:-6px;cursor:nesw-resize}#sBoard .rz.nw{top:-6px;left:-6px;cursor:nwse-resize}#sBoard .rz.se{bottom:-6px;right:-6px;cursor:nwse-resize}#sBoard .rz.sw{bottom:-6px;left:-6px;cursor:nesw-resize}';
         document.head.appendChild(st);
         sbBox = document.createElement('div'); sbBox.id = 'sBoard';
-        sbBox.innerHTML = '<div class="sbh"><span>سبورتي</span><button id="sbPen" class="on" title="قلم">✏️ قلم</button><button id="sbEr" title="ممحاة">🧽 ممحاة</button><button id="sbClr" title="مسح الكل">🗑 مسح</button><button class="sx" id="sbX" title="إغلاق السبورة">✕</button></div><div class="sbc"><canvas id="penCv"></canvas></div>';
+        sbBox.innerHTML = '<div class="sbh"><span>سبورتي</span><button class="pc on" data-c="0" title="قلم أصفر">'+penSvg(SB_COLS[0])+'</button><button class="pc" data-c="1" title="قلم أخضر">'+penSvg(SB_COLS[1])+'</button><button class="pc" data-c="2" title="قلم وردي">'+penSvg(SB_COLS[2])+'</button><button id="sbEr" title="ممحاة">🧽</button><button id="sbClr" title="مسح الكل">🗑</button><button class="sx" id="sbX" title="إغلاق السبورة">✕</button></div><div class="sbc"><canvas id="penCv"></canvas></div>';
         document.body.appendChild(sbBox); penCv = sbBox.querySelector('#penCv');
         const rr = () => ref('studentInk/' + myId);
-        const npos = e => { const r = penCv.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+        const npos = e => { const r = penCv.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.max(0, (e.clientY - r.top) / r.width)]; };   /* y بوحدة العرض: مقياس واحد = لا تشويه عند تغيير الحجم */
         const eraseAt = q => { const rad = 0.035; let ch = false;
-            sbStrokes = sbStrokes.filter(st => { const hit = st.pts.some(p => Math.hypot((p[0] - q[0]) * penCv.width, (p[1] - q[1]) * penCv.height) < rad * penCv.width); if (hit) { ch = true; try { rr().child(st.key).remove(); } catch (er) { } } return !hit; });
+            sbStrokes = sbStrokes.filter(st => { const hit = st.pts.some(p => Math.hypot((p[0] - q[0]) * penCv.width, (p[1] - q[1]) * penCv.width) < rad * penCv.width); if (hit) { ch = true; try { rr().child(st.key).remove(); } catch (er) { } } return !hit; });
             if (ch) sbDraw(); };
         penCv.addEventListener('pointerdown', e => { e.preventDefault(); penDown = true; try { penCv.setPointerCapture(e.pointerId); } catch (er) { } const q = npos(e); if (sbEraser) eraseAt(q); else { sbCur = { c: SB_COL, pts: [q], t: 0 }; try { const r0 = rr().push(); sbCur.r = r0; sbCur.key = r0.key; } catch (er) { } sbDraw(); sbFlush(sbCur, true); } });
         penCv.addEventListener('pointermove', e => { if (!penDown) return; e.preventDefault(); const q = npos(e); if (sbEraser) eraseAt(q); else if (sbCur) { sbCur.pts.push(q); sbDraw(); sbFlush(sbCur, false); } });
@@ -767,8 +819,9 @@
             sbStrokes.push(st); sbFlush(st, true);
             sbDraw(); };
         penCv.addEventListener('pointerup', end); penCv.addEventListener('pointercancel', end); penCv.addEventListener('lostpointercapture', end);
-        const setTool = er => { sbEraser = er; sbBox.querySelector('#sbEr').classList.toggle('on', er); sbBox.querySelector('#sbPen').classList.toggle('on', !er); };
-        sbBox.querySelector('#sbPen').onclick = () => setTool(false); sbBox.querySelector('#sbEr').onclick = () => setTool(true);
+        const pcs = [...sbBox.querySelectorAll('.pc')];
+        const setTool = (er, ci) => { sbEraser = er; if (ci != null) SB_COL = SB_COLS[ci]; sbBox.querySelector('#sbEr').classList.toggle('on', er); pcs.forEach((b, k) => b.classList.toggle('on', !er && SB_COLS[k] === SB_COL)); penCv.style.cursor = penCur(SB_COL, er); };
+        pcs.forEach((b, k) => b.onclick = () => setTool(false, k)); sbBox.querySelector('#sbEr').onclick = () => setTool(true); setTool(false, 0);
         penCv.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); penCv.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
         sbBox.querySelector('#sbClr').onclick = () => { sbStrokes = []; sbDraw(); try { rr().remove(); } catch (er) { } };
         sbBox.querySelector('#sbX').onclick = () => setPen(false);
@@ -790,6 +843,26 @@
         if (on) sbBuild(); if (!sbBox) return;
         sbBox.style.display = on ? 'flex' : 'none'; if (on) { if (sbBox._l == null) sbPlace(true); else sbPlace(false); setTimeout(sbSize, 30); }
     }
+    /* [SB7] تحرير المعلم لسبورة الطالب: خطوط studentInk/<myId> هي المرجع (تشمل خطوط المعلم) + عرض سبورة طالب للكل (inkShare) */
+    function sbParse(o) { const out = []; Object.keys(o || {}).forEach(k => { const v = o[k]; if (!v || !v.p) return; out.push({ key: k, c: v.c || '#fde047', pts: v.p.split(';').map(t => t.split(',').map(Number)) }); }); return out; }
+    let sbListening = null;
+    function sbListen() {
+        if (!myId || sbListening === myId) return; const first = !sbListening;
+        if (sbListening) { try { ref('studentInk/' + sbListening).off(); } catch (er) { } } sbListening = myId;
+        try { ref('studentInk/' + myId).on('value', sn => { sbStrokes = sbParse(sn.val()); sbDraw(); }); } catch (er) { }
+        if (first) { try { ref('inkShare').on('value', sn => { shareData = sn.val(); shareDraw(); }); } catch (er) { } setInterval(shareDraw, 1500); window.addEventListener('resize', () => setTimeout(shareDraw, 150)); }
+    }
+    let shareData = null, shareCv = null;
+    function shareDraw() {
+        const box = document.getElementById('slideBox'); if (!box) return;
+        if (!shareData || !shareData.strokes) { if (shareCv) shareCv.style.display = 'none'; return; }
+        if (!shareCv || shareCv.parentNode !== box) { shareCv = document.createElement('canvas'); shareCv.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:40'; box.appendChild(shareCv); }
+        shareCv.style.display = 'block'; const W = Math.max(1, box.clientWidth), H = Math.max(1, box.clientHeight); if (shareCv.width !== W || shareCv.height !== H) { shareCv.width = W; shareCv.height = H; }
+        const c = shareCv.getContext('2d'); c.clearRect(0, 0, W, H); c.lineCap = c.lineJoin = 'round';
+        Object.keys(shareData.strokes).forEach(k => { const v = shareData.strokes[k]; if (!v || !v.p) return; const pts = v.p.split(';').map(t => t.split(',').map(Number)); c.strokeStyle = v.c || '#fde047'; c.lineWidth = Math.max(2, (v.w || 0.006) * W); c.beginPath();
+            pts.forEach((q, i) => i ? c.lineTo(q[0] * W, q[1] * W) : c.moveTo(q[0] * W, q[1] * W)); if (pts.length === 1) c.lineTo(pts[0][0] * W + 0.1, pts[0][1] * W); c.stroke(); });
+        c.font = '700 13px Cairo,sans-serif'; c.fillStyle = 'rgba(15,23,42,.75)'; const tx = '✏️ سبورة: ' + (shareData.name || 'طالب'); c.fillRect(W - c.measureText(tx).width - 18, 6, c.measureText(tx).width + 12, 22); c.fillStyle = '#fde68a'; c.fillText(tx, W - c.measureText(tx).width - 12, 22);
+    }
     function penWipe() {   /* المعلم أوقف القلم: إخفاء ومسح */
         setPen(false); if (sbStrokes.length || penCv) { sbStrokes = []; sbCur = null; sbDraw(); try { ref('studentInk/' + myId).remove(); } catch (er) { } }
     }
@@ -800,7 +873,7 @@
         if (!fileOk && viewMode === 'file') viewMode = 'board';
         $('fileBtn').style.display = 'none';
         viewMode = fileReady ? 'file' : 'board';
-        $('penBtn').style.display = ''; $('penBtn').classList.toggle('rail-off', !tools.pen); if (!tools.pen) penWipe();   /* [RL2] class بدل style (كانت قاعدة !important تُلغي الإخفاء) */
+        sbListen(); $('penBtn').style.display = ''; $('penBtn').classList.toggle('dis', !tools.pen); if (!tools.pen) penWipe();   /* [SB6] زر السبورة ثابت وخافت عند عدم التفعيل */   /* [RL2] class بدل style (كانت قاعدة !important تُلغي الإخفاء) */
         $('saveBtn').style.display = ''; $('saveBtn').classList.toggle('rail-off', !tools.save);
         if (!tools.save) $('saveMenu').style.display = 'none';
         const hide = viewMode === 'board' && !vis.board;
@@ -1051,7 +1124,8 @@
         wrap.classList.toggle('fit-width', !isF && mode === 'width');
         wrap.style.overflowX = (!isF && mode === 'width') ? 'hidden' : 'auto';
         wrap.style.background = (!isF && mode === 'width') ? (pg.bg || '') : '';   /* عند ملاءمة العرض تمتد خلفية السبورة */
-        if (mode === 'one') scale = 1;
+        const natK = (isF && fileMeta && fileMeta.mode === 'pdf') ? 96 / 72 : 1;   /* [NK1] الحجم الطبيعي للـPDF عند المعلم = 96/72 (وليس 1) فكان يظهر أصغر */
+        if (mode === 'one') scale = natK;
         else if (mode === 'width') { scale = W / pg.w; if (pg.h * scale > H) scale = (W - sb) / pg.w; }   /* [MC2] بلا هوامش */
         else if (mode === 'page') scale = Math.min(wrap.clientWidth / pg.w, H / pg.h);
         if (pg.zoom && !isF) { mode = 'one'; scale = pg.zoom; wrap.style.overflowX = 'auto'; wrap.classList.remove('fit-width'); wrap.style.background = ''; }
@@ -1086,7 +1160,7 @@
         if (liveCv.height !== ch) liveCv.height = ch;
         paintPage(baseCx, pg, curK);
         redrawLive();
-        $('zoomVal').textContent = Math.round(scale * 100) + '%';
+        $('zoomVal').textContent = Math.round(scale / ((viewMode === 'file' && fileMeta && fileMeta.mode === 'pdf') ? 96 / 72 : 1) * 100) + '%';
         if (viewMode !== 'file') $('curNum').textContent = order.indexOf(active) + 1;
         if (changed) applyView();
     }
@@ -1153,15 +1227,17 @@
     }
     $('prevBtn').addEventListener('click', () => step(-1));
     $('nextBtn').addEventListener('click', () => step(1));
-    $('penBtn').addEventListener('click', () => setPen(!penOn));
+    $('penBtn').addEventListener('click', () => { if ($('penBtn').classList.contains('dis')) return; setPen(!penOn); });
     $('zoomIn').addEventListener('click', () => { if (viewMode === 'file') fitF = 'free'; else fitMode = 'free'; scale *= 1.15; renderMainFree(); });
     $('zoomOut').addEventListener('click', () => { if (viewMode === 'file') fitF = 'free'; else fitMode = 'free'; scale /= 1.15; renderMainFree(); });
     function renderMainFree() {            /* تكبير يدوي: نحفظ المقياس ثم نرسم */
         const keep = scale; renderMainWithScale(keep);
     }
+    /* [ZM1] أقل تصغير = حجم السبورة كاملة (لا يصغّر الطالب أكثر من ذلك) */
+    function minScale(pg) { const W = wrap.clientWidth, H = wrap.clientHeight; return (pg && pg.w && pg.h && W > 40 && H > 40) ? Math.min(W / pg.w, H / pg.h) : 0.1; }
     function renderMainWithScale(sc) {
         const pg = pagesData[curId()]; if (!pg) return;   /* [FV1] curId بدل active ليعمل التكبير على الملف */
-        scale = Math.max(0.1, Math.min(5, sc));
+        scale = Math.max(0.1, minScale(pg), Math.min(5, sc));
         box.style.width = Math.round(pg.w * scale) + 'px';
         box.style.height = Math.round(pg.h * scale) + 'px';
         wrap.classList.remove('fit-width'); wrap.style.overflowX = 'auto'; document.body.classList.remove('fit-full');
@@ -1169,7 +1245,7 @@
         baseCv.width = liveCv.width = Math.round(pg.w * curK);
         baseCv.height = liveCv.height = Math.round(pg.h * curK);
         paintPage(baseCx, pg, curK); redrawLive();
-        $('zoomVal').textContent = Math.round(scale * 100) + '%';
+        $('zoomVal').textContent = Math.round(scale / ((viewMode === 'file' && fileMeta && fileMeta.mode === 'pdf') ? 96 / 72 : 1) * 100) + '%';
         $('fitBtn').querySelector('.bl').textContent = '100%'; $('fitBtn').dataset.mode = 'free';
     }
     /* [MC4] تكبير السبورة/الملف بالإصبعين (Pinch) مع بقاء النقطة بين الإصبعين ثابتة */
@@ -1186,7 +1262,7 @@
         }, { passive: true });
         wrap.addEventListener('touchmove', e => {
             if (!on || e.touches.length !== 2) return; e.preventDefault();
-            k = Math.max(0.3 / s0, Math.min(5 / s0, dist(e.touches) / d0)); box.style.transform = 'scale(' + k + ')';
+            const pgm = pagesData[curId()]; k = Math.max(Math.max(0.3, minScale(pgm)) / s0, Math.min(5 / s0, dist(e.touches) / d0)); box.style.transform = 'scale(' + k + ')';
         }, { passive: false });
         const end = e => {
             if (!on || (e.touches && e.touches.length >= 2)) return; on = false;

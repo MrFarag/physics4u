@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="student.css?v=36">
+  <link rel="stylesheet" href="student.css?v=20261201c">
 </head>
 <body>
 
@@ -21,8 +21,14 @@
       <div class="entry-ttl">بيانات الطالب</div>
       <!-- [EN1] ترتيب الدخول: الاسم ← رقم الواتس ← الصف (قائمة) ← صف واحد (البلد/المحافظة/القطر) ← الكود ← زر واحد ينقلب -->
       <input type="text" id="studentName" class="entry-field" placeholder="الاسم (ثنائي على الأقل)" autocomplete="name">
+      <!-- [EN2] صف واحد دائمًا (حتى على الموبايل): البلد (كتابة) • المحافظة (قائمة تتبع القطر) • القطر (قائمة دول) -->
+      <div class="entry-row3">
+        <input type="text" id="studentCountry" class="entry-field" placeholder="البلد" autocomplete="off" list="cityList"><datalist id="cityList"></datalist>
+        <select id="studentGov" class="entry-field"><option value="">المحافظة</option></select>
+        <select id="studentDistr" class="entry-field"><option value="">القطر</option></select>
+      </div>
       <div class="wa-field">
-        <span>+20</span>
+        <span id="dialKey" title="مفتاح الدولة (يتغير تلقائيًا حسب القطر)">+20</span>
         <input type="text" id="studentPhone" placeholder="رقم الواتس (1012345678)" inputmode="numeric">
       </div>
       <select id="studentGrade" class="entry-field">
@@ -32,11 +38,6 @@
         <option value="3ث-عام">3 ثانوي - عام</option>
         <option value="3ث-بكلوريا">3 ثانوي - بكلوريا</option>
       </select>
-      <div class="entry-row3">
-        <input type="text" id="studentCountry" class="entry-field" placeholder="البلد" autocomplete="country-name">
-        <input type="text" id="studentGov" class="entry-field" placeholder="المحافظة" autocomplete="address-level1">
-        <input type="text" id="studentDistr" class="entry-field" placeholder="القطر" autocomplete="address-level2">
-      </div>
       <input type="text" id="studentSecret" class="entry-field entry-code" placeholder="كود الاشتراك (إن وُجد)" autocomplete="off" style="direction:ltr;text-align:center;letter-spacing:2px;font-weight:700">
       <div id="secretErr" class="entry-err"></div>
       <div id="enNote" style="display:none;color:#fca5a5;font-size:12px;text-align:center;margin-top:6px"></div>
@@ -60,10 +61,10 @@
 <!-- ═══ الشريط العلوي ═══ -->
 <header class="top-bar">
   <button class="bb" id="exitBtn" title="خروج من الحصة"><svg viewBox="0 0 24 24"><path d="M15 21h4a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-4"/><polyline points="8 17 3 12 8 7"/><line x1="3" y1="12" x2="15" y2="12"/></svg></button>
-  <div class="brand"><a class="wa-btn" href="https://wa.me/201011418992" target="_blank" title="واتساب">💬</a><span class="brand-name" id="brandName"><span>Mr. Farag</span><span>Physics</span></span></div>
+  <span class="live"><i class="dot-live"></i>مباشر</span>
+  <div class="brand"><button class="bar-tg" id="barToggle" type="button" title="إظهار / إخفاء الشريط الجانبي">▼</button><span class="brand-name" id="brandName"><span>Mr. Farag</span><span>Physics</span></span></div>
   <div class="welcome" id="welcome"></div>
   <div class="stats">
-    <span class="live"><i class="dot-live"></i>مباشر</span>
     <span title="مدة وجودك في الحصة">🕒 <b id="sessionTimer">00:00</b></span>
     <span title="الطلاب المتصلون" style="display:none">👥 <b id="cnt">0</b></span>
   </div>
@@ -112,7 +113,6 @@
   <button class="bb" id="zoomIn" title="تكبير">+</button>
   <button class="bb " id="fitBtn" title="تبديل: Fit / 100%"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg><span class="bl">Fit</span></button>
   </span>
-  <button class="bb rail-off" id="penBtn" title="سبورة"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg><span class="bl">سبورة</span></button>
   <button class="bb " id="snapBtn" title="التقاط صورة وإرسالها للمعلم"><svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span class="bl">تصوير</span></button>
   <input type="file" id="snapFile" accept="image/*" capture="environment" style="display:none">
   <span class="bb-sep"></span>
@@ -129,6 +129,8 @@
   <button class="bb bb-hw" id="hwBtn2" title="إرسال واجب (صورة أو PDF)"><svg viewBox="0 0 24 24"><path d="M21.4 11.6 12.2 20.8a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg><span class="bl">واجب</span></button>
   <button class="bb " id="sideBtn" title="المحتويات والرسائل"><svg viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg><span class="bl">محتويات</span></button>
   <button class="bb " id="fsBtn" title="ملء الشاشة"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg><span class="bl">ملء</span></button>
+  <button class="bb dis" id="penBtn" title="سبورة"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg><span class="bl">سبورة</span></button>
+  <a class="bb wa-btn" href="https://wa.me/201011418992" target="_blank" rel="noopener" title="واتساب المدرس">💬</a>
 </footer>
 
 <div id="toastBox"></div>
@@ -148,7 +150,7 @@
 <div class="save-menu" id="saveMenu" style="display:none"></div>
 <audio id="audioEl" autoplay playsinline></audio>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
-<script src="config.js?v=13"></script>
+<script src="config.js?v=20261125d"></script>
 <script>
 /* [PR3] وضع ولي الأمر: live.html?p=كود ⇒ صفحة نتائج فقط، ولا يعمل كود الطالب (نوقف تحميل بقية الملفات) */
 (function(){
@@ -183,17 +185,18 @@
   go(0);
 })();
 </script>
-<script src="home-data.js?v=12"></script>
-<script src="render.js?v=12"></script>
-<script src="chatbox.js?v=47"></script>
-<script src="projectile.js?v=5"></script>
-<script src="widgets-s.js?v=2"></script>
-<script src="video-s.js?v=1"></script>
-<script src="examview.js?v=22"></script>
-<script src="student.js?v=48"></script>
-<script src="student-cam.js?v=19"></script>
+<script src="home-data.js?v=20261125d"></script>
+<script src="render.js?v=20261125d"></script>
+<script src="chatbox.js?v=20261125d"></script>
+<script src="projectile.js?v=20261125d"></script>
+<script src="widgets-s.js?v=20261125d"></script>
+<script src="video-s.js?v=20261125d"></script>
+<script src="examview.js?v=20261125d"></script>
+<script src="student.js?v=20261201c"></script>
+<script src="student-cam.js?v=20261125d"></script>
 
 
 <script>(function(){var r=new URLSearchParams(location.search).get("room");if(r)document.getElementById("homeLink").href="index.html?room="+encodeURIComponent(r);})();</script>
+<script>/* [SB4] السهم يخفي/يُظهر الشريط الجانبي لتوسعة الرؤية */(function(){var t=document.getElementById("barToggle");if(t)t.addEventListener("click",function(){document.body.classList.toggle("bar-off");setTimeout(function(){window.dispatchEvent(new Event("resize"));},30);});})();</script>
 </body>
 </html>
