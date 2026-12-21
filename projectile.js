@@ -28,6 +28,7 @@
 .pj .out label{color:#86efac}
 .pj .pt input{border-color:rgba(56,189,248,.6);color:#7dd3fc}.pj .pt label{color:#7dd3fc}
 .pj.ro input{pointer-events:none}
+.pj.ro{border-color:transparent}.pj.ro input[type=text]{background:transparent;border:0;border-radius:0;width:56px;padding:0;font-weight:700}
 .pj button{height:22px;padding:0 10px;border:1px solid #c2410c;border-radius:6px;background:linear-gradient(180deg,#9a3412,#431407);color:#fde68a;font-size:12px;cursor:pointer}
 .pj button.on{background:linear-gradient(180deg,#15803d,#052e16);border-color:#16a34a;color:#bbf7d0}
 .pj .addl{color:#fde68a;font-style:normal;font-size:12px;cursor:pointer}

@@ -214,6 +214,26 @@
     $('studentDistr').addEventListener('change', () => { geoGov(''); dialUpdate(); $('studentCountry').value = ''; cityUpdate(); });
     $('studentGov').addEventListener('change', () => { $('studentCountry').value = ''; cityUpdate(); });   /* [EN7] تغيير المحافظة يفرّغ البلد ويعرض مدن المحافظة الجديدة */
     fillFormFromStorage();
+    /* [هوية-1] جهاز مشترك: تظهر لافتة باسم صاحب البيانات المحفوظة، و«لست أنا» تمسح بيانات الجهاز (الاسم/الرقم/الكود) وتبدّل الحساب المجهول
+       (فلا يرث الطالب الجديد اسم غيره ولا سبورته القديمة). */
+    (function () {
+        const nm = store.get('mc_name'); if (!nm) return;
+        const ttl = document.querySelector('#formPart .entry-ttl'), bar = document.createElement('div');
+        bar.id = 'whoBar'; bar.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:6px 8px;border-radius:10px;background:rgba(125,211,252,.10);border:1px solid rgba(125,211,252,.28);font:600 12px Cairo,system-ui,sans-serif;color:#cbd5e1;direction:rtl';
+        const b = document.createElement('b'); b.style.color = '#fde68a'; b.textContent = nm;
+        const a = document.createElement('button'); a.type = 'button'; a.textContent = 'لست أنا — مسح'; a.style.cssText = 'border:1px solid #7dd3fc;background:transparent;color:#7dd3fc;border-radius:8px;padding:2px 9px;font:700 12px Cairo,system-ui,sans-serif;cursor:pointer';
+        bar.append('البيانات المحفوظة على هذا الجهاز لـ ', b, ' ', a);
+        if (ttl && ttl.parentNode) ttl.parentNode.insertBefore(bar, ttl.nextSibling);
+        a.addEventListener('click', async () => {
+            ['mc_name', 'mc_phone', 'mc_grade', 'mc_country', 'mc_gov', 'mc_distr', 'mc_code'].forEach(k => store.set(k, ''));
+            ['studentName', 'studentPhone', 'studentCountry', 'studentSecret'].forEach(id => { const el = $(id); if (el) el.value = ''; });
+            if ($('studentGrade')) $('studentGrade').value = '';
+            geoInit('مصر', ''); cityUpdate(); dialUpdate(); updateEntryButton();
+            bar.remove();
+            try { if (firebase.auth && firebase.auth().currentUser) { await firebase.auth().signOut(); const c = await firebase.auth().signInAnonymously(); myId = c.user.uid; } } catch (e) { console.warn('[هوية-1]', e); }
+            toast('تم مسح بيانات الجهاز — اكتب بياناتك');
+        });
+    })();
 
     /* حفظ كل البيانات محليًا + في Firebase عند كل تغيير (حتى لا تضيع) */
     function saveStudentProfile(silent) {
@@ -711,6 +731,8 @@
     }
     $('micBtn').addEventListener('click', toggleMic);
     window.__stuRef = ref; window.__stuMe = () => ({ id: myId, name: myName, phone: myPhone });
+    /* [PR2] واجهة للسبورة تستعملها presenter.js (وضع الطالب الشارح) */
+    window.__stuBoard = { setPen: on => setPen(on), grow: frac => { if (!sbBox) return; const R = sbRegion(), h = Math.round(innerHeight * frac); Object.assign(sbBox, { _h: Math.min(h, R.b - R.t), _w: R.r - R.l, _l: R.l }); sbBox._t = R.b - sbBox._h; sbPlace(false); sbSize(); }, reset: () => { if (sbBox) { sbPlace(true); sbSize(); } } };
     (function () {                                   /* رسائل المدرس + صلاحية التقاط الشاشة */
         const t0 = Date.now();
         const go = () => {
@@ -780,7 +802,7 @@
     /* [SB2] السبورة قابلة للتحريك داخل الحيّز: من الشريط الأيمن (الأدوات) حتى حافة الشاشة اليسرى (السكرول) ومن أسفل الشريط العلوي للأسفل */
     function sbRegion() { const b = document.querySelector('.bot'), tb = document.querySelector('.top-bar'); return { l: 0, r: b ? b.getBoundingClientRect().left : innerWidth - 58, t: tb ? tb.getBoundingClientRect().bottom : 42, b: innerHeight }; }
     function sbPlace(reset) {
-        if (!sbBox) return; const R = sbRegion(), W = R.r - R.l, H = R.b - R.t;
+        if (!sbBox) return;        if (!sbBox) return; const R = sbRegion(), W = R.r - R.l, H = R.b - R.t;
         let w = reset || !sbBox._w ? W : Math.min(sbBox._w, W), h = reset || !sbBox._h ? Math.round(innerHeight / 3) : Math.min(sbBox._h, H);
         let l = reset || sbBox._l == null ? R.l : sbBox._l, t = reset || sbBox._t == null ? R.b - h : sbBox._t;
         l = Math.max(R.l, Math.min(R.r - w, l)); t = Math.max(R.t, Math.min(R.b - h, t));
@@ -798,15 +820,16 @@
         const st = document.createElement('style'); st.textContent =
             '#sBoard{position:fixed;left:0;top:60vh;width:300px;height:33.3vh;z-index:55;background-color:#12170b;background-image:linear-gradient(rgba(190,210,120,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(190,210,120,.07) 1px,transparent 1px);background-size:20px 20px;border:3px solid #f59e0b;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.6);display:none;flex-direction:column;direction:rtl;box-sizing:border-box}' +
             '#sBoard .sbh{cursor:move;touch-action:none;user-select:none;height:32px;flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:0 6px;background:linear-gradient(#64748b,#475569);color:#f1f5f9;font:700 12px Cairo,sans-serif;border-radius:6px 6px 0 0}' +
-            '#sBoard .sbh button{height:24px;min-width:30px;padding:0 6px;white-space:nowrap;line-height:1;display:inline-flex;align-items:center;justify-content:center;gap:3px;flex:0 0 auto;border-radius:6px;border:1px solid #94a3b8;background:#334155;color:#f1f5f9;font:700 12px Cairo,sans-serif;cursor:pointer}' +
-            '#sBoard .sbh button.pc{min-width:26px;padding:0 4px}#sBoard .sbh button.on{background:#f59e0b;color:#1a1405;border-color:#fde047}#sBoard .sbh .sx{background:#7f1d1d;border-color:#fca5a5;margin-right:auto}' +
+            '#sBoard .sbh button,#sBoard .sbf button{height:24px;min-width:30px;padding:0 6px;white-space:nowrap;line-height:1;display:inline-flex;align-items:center;justify-content:center;gap:3px;flex:0 0 auto;border-radius:6px;border:1px solid #94a3b8;background:#334155;color:#f1f5f9;font:700 12px Cairo,sans-serif;cursor:pointer}' +
+            '#sBoard .sbf button.pc{min-width:26px;padding:0 4px}#sBoard .sbf button.on{background:#f59e0b;color:#1a1405;border-color:#fde047}#sBoard .sbh .sx{background:#7f1d1d;border-color:#fca5a5}#sBoard .sbh span{flex:1}#sBoard .sbf{flex:0 0 auto;height:34px;display:flex;align-items:center;gap:6px;padding:0 8px;background:linear-gradient(#475569,#64748b);border-radius:0 0 6px 6px}#sBoard.mn .sbc,#sBoard.mn .sbf{display:none}' +
+            '#sBoard #sbEr,#sBoard #sbClr,#sBoard #sbX{display:none}' +   /* [سبورة-3] لا ممحاة ولا مسح ولا إغلاق عند الطالب */
             '#sBoard .sbc{flex:1;min-height:0;position:relative;overflow:hidden;border-radius:0 0 6px 6px}#penCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}' +
             '#sBoard .rz{position:absolute;z-index:5;touch-action:none}#sBoard .rz.n,#sBoard .rz.s{left:12px;right:12px;height:12px;cursor:ns-resize}#sBoard .rz.n{top:-6px}#sBoard .rz.s{bottom:-6px}' +
             '#sBoard .rz.e,#sBoard .rz.w{top:12px;bottom:12px;width:12px;cursor:ew-resize}#sBoard .rz.e{right:-6px}#sBoard .rz.w{left:-6px}' +
             '#sBoard .rz.ne,#sBoard .rz.nw,#sBoard .rz.se,#sBoard .rz.sw{width:20px;height:20px}#sBoard .rz.ne{top:-6px;right:-6px;cursor:nesw-resize}#sBoard .rz.nw{top:-6px;left:-6px;cursor:nwse-resize}#sBoard .rz.se{bottom:-6px;right:-6px;cursor:nwse-resize}#sBoard .rz.sw{bottom:-6px;left:-6px;cursor:nesw-resize}';
         document.head.appendChild(st);
         sbBox = document.createElement('div'); sbBox.id = 'sBoard';
-        sbBox.innerHTML = '<div class="sbh"><span>سبورتي</span><button class="pc on" data-c="0" title="قلم أصفر">'+penSvg(SB_COLS[0])+'</button><button class="pc" data-c="1" title="قلم أخضر">'+penSvg(SB_COLS[1])+'</button><button class="pc" data-c="2" title="قلم وردي">'+penSvg(SB_COLS[2])+'</button><button id="sbEr" title="ممحاة">🧽</button><button id="sbClr" title="مسح الكل">🗑</button><button class="sx" id="sbX" title="إغلاق السبورة">✕</button></div><div class="sbc"><canvas id="penCv"></canvas></div>';
+        sbBox.innerHTML = '<div class="sbh"><span>سبورتي</span><button id="sbMn" title="تصغير"><svg viewBox=\'0 0 24 24\' width=\'14\' height=\'14\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'2.4\' stroke-linecap=\'round\' stroke-linejoin=\'round\'><path d=\'M5 12h14\'/></svg></button><button id="sbMx" title="تكبير"><svg viewBox=\'0 0 24 24\' width=\'14\' height=\'14\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'2.4\' stroke-linecap=\'round\' stroke-linejoin=\'round\'><rect x=\'5\' y=\'5\' width=\'14\' height=\'14\' rx=\'1\'/></svg></button><button class="sx" id="sbX" title="إغلاق السبورة"><svg viewBox=\'0 0 24 24\' width=\'14\' height=\'14\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'2.4\' stroke-linecap=\'round\' stroke-linejoin=\'round\'><path d=\'M6 6l12 12M18 6L6 18\'/></svg></button></div><div class="sbc"><canvas id="penCv"></canvas></div><div class="sbf"><button class="pc on" data-c="0" title="قلم أصفر">'+penSvg(SB_COLS[0])+'</button><button class="pc" data-c="1" title="قلم أخضر">'+penSvg(SB_COLS[1])+'</button><button class="pc" data-c="2" title="قلم وردي">'+penSvg(SB_COLS[2])+'</button><button id="sbEr" title="ممحاة">🧽</button><button id="sbClr" title="مسح الكل">🗑</button></div>';
         document.body.appendChild(sbBox); penCv = sbBox.querySelector('#penCv');
         const rr = () => ref('studentInk/' + myId);
         const npos = e => { const r = penCv.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.max(0, (e.clientY - r.top) / r.width)]; };   /* y بوحدة العرض: مقياس واحد = لا تشويه عند تغيير الحجم */
@@ -825,6 +848,9 @@
         penCv.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); penCv.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
         sbBox.querySelector('#sbClr').onclick = () => { sbStrokes = []; sbDraw(); try { rr().remove(); } catch (er) { } };
         sbBox.querySelector('#sbX').onclick = () => setPen(false);
+        /* [PR5] تصغير (الرأس فقط) وتكبير (كل الحيّز) بأيقونات */
+        sbBox.querySelector('#sbMn').onclick = () => { if (!sbBox.classList.contains('mn')) { sbBox._pre = { h: sbBox._h }; sbBox.classList.add('mn'); sbBox._t += sbBox._h - 38; sbBox._h = 38; } else { sbBox.classList.remove('mn'); const h = (sbBox._pre && sbBox._pre.h) || 200; sbBox._t -= h - sbBox._h; sbBox._h = h; } sbPlace(false); sbSize(); };
+        sbBox.querySelector('#sbMx').onclick = () => { sbBox.classList.remove('mn'); const R = sbRegion(); if (sbBox._mx) { Object.assign(sbBox, sbBox._mx); sbBox._mx = null; } else { sbBox._mx = { _l: sbBox._l, _t: sbBox._t, _w: sbBox._w, _h: sbBox._h }; Object.assign(sbBox, { _l: R.l, _t: R.t, _w: R.r - R.l, _h: R.b - R.t }); } sbPlace(false); sbSize(); };
         const hd = sbBox.querySelector('.sbh');
         const act = (mode, e) => { e.preventDefault(); e.stopPropagation(); const sx = e.clientX, sy = e.clientY, o = { l: sbBox._l, t: sbBox._t, w: sbBox._w, h: sbBox._h }, R = sbRegion(), MINW = 170, MINH = 110;
             const mv = ev => { const dx = ev.clientX - sx, dy = ev.clientY - sy; let l = o.l, t = o.t, w = o.w, h = o.h;
@@ -855,7 +881,7 @@
     let shareData = null, shareCv = null;
     function shareDraw() {
         const box = document.getElementById('slideBox'); if (!box) return;
-        if (!shareData || !shareData.strokes) { if (shareCv) shareCv.style.display = 'none'; return; }
+        if (!shareData || !shareData.strokes || shareData.id === myId) {   /* [PR4] الشارح لا يرى نسخة سبورته فوق سبورة المدرس */ if (shareCv) shareCv.style.display = 'none'; return; }
         if (!shareCv || shareCv.parentNode !== box) { shareCv = document.createElement('canvas'); shareCv.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:40'; box.appendChild(shareCv); }
         shareCv.style.display = 'block'; const W = Math.max(1, box.clientWidth), H = Math.max(1, box.clientHeight); if (shareCv.width !== W || shareCv.height !== H) { shareCv.width = W; shareCv.height = H; }
         const c = shareCv.getContext('2d'); c.clearRect(0, 0, W, H); c.lineCap = c.lineJoin = 'round';
@@ -873,7 +899,9 @@
         if (!fileOk && viewMode === 'file') viewMode = 'board';
         $('fileBtn').style.display = 'none';
         viewMode = fileReady ? 'file' : 'board';
-        sbListen(); $('penBtn').style.display = ''; $('penBtn').classList.toggle('dis', !tools.pen); if (!tools.pen) penWipe();   /* [SB6] زر السبورة ثابت وخافت عند عدم التفعيل */   /* [RL2] class بدل style (كانت قاعدة !important تُلغي الإخفاء) */
+        sbListen(); const penOk = !!(tools.pen || window.__presMine);   /* [PR1] الطالب الشارح يملك السبورة دائمًا */
+        /* [سبورة-2] تظهر سبورة الطالب تلقائيًا حين يفعّلها المدرس وتُخفى (دون مسح خطوطه) حين يوقفها؛ لا زر عند الطالب ولا حذف من جهته */
+        if (penOk !== penOn) setPen(penOk);   /* [SB6] زر السبورة ثابت وخافت عند عدم التفعيل */   /* [RL2] class بدل style (كانت قاعدة !important تُلغي الإخفاء) */
         $('saveBtn').style.display = ''; $('saveBtn').classList.toggle('rail-off', !tools.save);
         if (!tools.save) $('saveMenu').style.display = 'none';
         const hide = viewMode === 'board' && !vis.board;
@@ -1227,7 +1255,7 @@
     }
     $('prevBtn').addEventListener('click', () => step(-1));
     $('nextBtn').addEventListener('click', () => step(1));
-    $('penBtn').addEventListener('click', () => { if ($('penBtn').classList.contains('dis')) return; setPen(!penOn); });
+    /* [سبورة-1] لا زر سبورة عند الطالب: تظهر سبورته وحدها حين يفعّلها المدرس */
     $('zoomIn').addEventListener('click', () => { if (viewMode === 'file') fitF = 'free'; else fitMode = 'free'; scale *= 1.15; renderMainFree(); });
     $('zoomOut').addEventListener('click', () => { if (viewMode === 'file') fitF = 'free'; else fitMode = 'free'; scale /= 1.15; renderMainFree(); });
     function renderMainFree() {            /* تكبير يدوي: نحفظ المقياس ثم نرسم */
@@ -1382,7 +1410,7 @@
     const sb = document.getElementById('sideBar'); if (!sb) return;
     const grid = document.getElementById('sbCourses'), H = window.HOME;
     const room = new URLSearchParams(location.search).get('room');
-    if (H && H.courses) grid.innerHTML = H.courses.map(c => '<a class="sb-c" style="background:' + c.color + '" target="_blank" rel="noopener" href="index.html' + (room ? '?room=' + encodeURIComponent(room) : '') + '#courses"><i>' + c.icon + '</i><span>' + String(c.title).split(/\s*—\s*/)[0] + '</span></a>').join('');
+    if (H && H.courses) grid.innerHTML = H.courses.map(c => '<a class="sb-c" style="background:' + c.color + '" target="_blank" rel="noopener" href="student.html' + (room ? '?room=' + encodeURIComponent(room) : '') + '#courses"><i>' + c.icon + '</i><span>' + String(c.title).split(/\s*—\s*/)[0] + '</span></a>').join('');
     if (window.innerWidth < 700) sb.classList.add('hide');
     document.getElementById('sideBtn').addEventListener('click', () => { sb.classList.toggle('hide'); window.dispatchEvent(new Event('resize')); });
     document.getElementById('sideSend').addEventListener('click', () => {

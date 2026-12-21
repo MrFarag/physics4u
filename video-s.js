@@ -8,7 +8,7 @@
     function ensure() {
         if (box || !src) return; const sb = document.getElementById('slideBox'); if (!sb) return;
         box = document.createElement('div'); box.style.cssText = 'position:absolute;z-index:6;pointer-events:none;background:transparent';
-        vid = document.createElement('video'); vid.src = src; vid.playsInline = true; vid.style.cssText = 'display:block;width:100%;height:auto;background:transparent;pointer-events:none';
+        vid = document.createElement('video'); vid.src = src; vid.playsInline = true; vid.setAttribute('playsinline', ''); vid.setAttribute('webkit-playsinline', ''); vid.preload = 'auto';   /* [موبايل] تشغيل مضمّن بلا ملء الشاشة */ vid.style.cssText = 'display:block;width:100%;height:auto;background:transparent;pointer-events:none';
         box.appendChild(vid); sb.appendChild(box); if (window.ResizeObserver) new ResizeObserver(place).observe(sb);
     }
     function apply() {
